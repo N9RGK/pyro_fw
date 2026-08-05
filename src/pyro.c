@@ -3,17 +3,20 @@
 #include "hardware/adc.h"
 #include "pico/stdlib.h"
 
-#define PYRO_COMMON_EN 15
-#define PYRO1_EN 21
-#define PYRO2_EN 22
-#define PYRO1_ADC_CH 0    /* GPIO 26 */
-#define PYRO2_ADC_CH 1    /* GPIO 27 */
-#define PYRO1_FLAG_PIN 17 /* AP2192 FLAG1, active-low */
-#define PYRO2_FLAG_PIN 18 /* AP2192 FLAG2, active-low */
+#define PYRO_COMMON_EN 10
+#define PYRO1_EN 9
+#define PYRO2_EN 11
+#define PYRO1_ADC_CH 0 /* GPIO 26 */
+#define PYRO2_ADC_CH 1 /* GPIO 27 */
+/* This board has no AP2192 fault FLAG lines — see pyro_fault(). */
 
 #define FIRE_DURATION_MS 500
 
-/* Thresholds (raw 12-bit ADC, 0-4095) */
+/* Thresholds (raw 12-bit ADC, 0-4095)
+ * NOTE: carried over unchanged from the MK1B board. The polarity is correct
+ * for this board, but the absolute values depend on this board's sense
+ * divider. Verify with a bench continuity test (known-good igniter vs. open)
+ * before flight. */
 #define ADC_OPEN_THRESHOLD 3800 /* above = open circuit */
 #define ADC_SHORT_THRESHOLD 50  /* below = dead short */
 
@@ -34,14 +37,6 @@ void pyro_init(void) {
     gpio_put(PYRO_COMMON_EN, 0);
     gpio_put(PYRO1_EN, 0);
     gpio_put(PYRO2_EN, 0);
-
-    /* AP2192 FLAG pins: active-low open-drain, need pull-up */
-    gpio_init(PYRO1_FLAG_PIN);
-    gpio_set_dir(PYRO1_FLAG_PIN, GPIO_IN);
-    gpio_pull_up(PYRO1_FLAG_PIN);
-    gpio_init(PYRO2_FLAG_PIN);
-    gpio_set_dir(PYRO2_FLAG_PIN, GPIO_IN);
-    gpio_pull_up(PYRO2_FLAG_PIN);
 
     firing_channel = 0;
 }
@@ -91,6 +86,7 @@ bool pyro_is_firing(void) {
 }
 
 bool pyro_fault(uint8_t channel) {
-    /* AP2192 FLAG is active-low: LOW = overcurrent/thermal fault */
-    return !gpio_get(channel == 1 ? PYRO1_FLAG_PIN : PYRO2_FLAG_PIN);
+    /* No AP2192 fault FLAG hardware on this board — never report a fault. */
+    (void)channel;
+    return false;
 }

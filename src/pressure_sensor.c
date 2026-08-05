@@ -10,9 +10,12 @@ extern bool ms5607_read(pressure_reading_t *reading);
 extern bool bmp280_detect(void);
 extern bool bmp280_read(pressure_reading_t *reading);
 
-#define I2C_SCL_PIN 7
-#define BMP280_SDA 6
-#define MS5607_SDA 10
+#define I2C_SCL_PIN 21
+#define BMP280_SDA 20
+/* GP10 is the pyro common-enable line on this board, so the MS5607 recovery
+ * path must never drive it — point it at the same SDA as the BMP280 so bus
+ * recovery only ever touches GP20/GP21. */
+#define MS5607_SDA 20
 
 static pressure_sensor_type_t detected_sensor = PRESSURE_SENSOR_NONE;
 
@@ -37,9 +40,9 @@ pressure_sensor_type_t pressure_sensor_init(void) {
      * mid-transaction with SDA held low. Standard recovery is to
      * clock out 9 SCL pulses to reset the slave device's I2C state. */
 
-    /* Hard reset I2C1 peripheral using RP2040 reset controller */
-    reset_block(RESETS_RESET_I2C1_BITS);
-    unreset_block_wait(RESETS_RESET_I2C1_BITS);
+    /* Hard reset I2C0 peripheral using RP2040 reset controller */
+    reset_block(RESETS_RESET_I2C0_BITS);
+    unreset_block_wait(RESETS_RESET_I2C0_BITS);
 
     /* Configure SCL as GPIO output to manually clock the bus */
     gpio_init(I2C_SCL_PIN);
@@ -86,20 +89,20 @@ pressure_sensor_type_t pressure_sensor_init(void) {
     hal_telemetry_send("!PRES bus recovery done\r\n");
 
     /* Now initialize I2C peripheral normally */
-    i2c_init(i2c1, 100000);
+    i2c_init(i2c0, 100000);
     sleep_ms(10);
 
     /* Try to send software reset to BMP280 before detection.
      * Write 0xB6 to register 0xE0 triggers complete power-on-reset.
      * This resets the sensor's internal state machine. */
-    hal_telemetry_send("!PRES trying BMP280 (SDA=6)\r\n");
+    hal_telemetry_send("!PRES trying BMP280 (SDA=20)\r\n");
     configure_i2c_pins(BMP280_SDA);
     sleep_ms(10); /* Allow GPIO/pull-ups to stabilize */
 
     /* Attempt BMP280 software reset (may fail if sensor not present) */
     uint8_t reset_cmd[2] = {0xE0, 0xB6};                 /* Register 0xE0, reset value 0xB6 */
-    i2c_write_blocking(i2c1, 0x76, reset_cmd, 2, false); /* Try addr 0x76 */
-    i2c_write_blocking(i2c1, 0x77, reset_cmd, 2, false); /* Try addr 0x77 */
+    i2c_write_blocking(i2c0, 0x76, reset_cmd, 2, false); /* Try addr 0x76 */
+    i2c_write_blocking(i2c0, 0x77, reset_cmd, 2, false); /* Try addr 0x77 */
     sleep_ms(10);                                        /* Wait for reset to complete (datasheet: 2ms typical) */
     hal_telemetry_send("!PRES sent BMP280 reset command\r\n");
     if (bmp280_detect()) {
@@ -109,7 +112,7 @@ pressure_sensor_type_t pressure_sensor_init(void) {
     }
     release_i2c_pin(BMP280_SDA);
 
-    hal_telemetry_send("!PRES trying MS5607 (SDA=10)\r\n");
+    hal_telemetry_send("!PRES trying MS5607 (SDA=20)\r\n");
     configure_i2c_pins(MS5607_SDA);
     if (ms5607_detect()) {
         detected_sensor = PRESSURE_SENSOR_MS5607;

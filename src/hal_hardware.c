@@ -34,7 +34,7 @@ void net_mac_init(void);
 void net_service(void);
 void http_server_init(void);
 
-#define BUZZER_PIN 16
+#define BUZZER_PIN 18
 
 /* ── Hardware-internal pressure types ─────────────────────────────── */
 /* These are implementation details of the hardware HAL, not exposed
