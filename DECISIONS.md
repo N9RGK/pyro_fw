@@ -85,6 +85,26 @@ rationale and the alternatives considered.
 - **Rationale:** Pin mapping is platform-specific. The specification describes the
   logical interface (I2C sensor, 2 pyro channels, buzzer, UART telemetry).
 
+### DD-018: Wiring Variants Within a Platform
+- **Decision:** Allow more than one wiring variant per platform, selected at build
+  time by `PYRO_WIRING` (default `mk1b_reference`). All variants of a platform share
+  one HAL implementation and one pin header; the header selects the variant's
+  assignments. Hardware a variant does not fit is declared absent with a `HAL_HAS_*`
+  capability macro rather than by editing the HAL.
+- **Rationale:** DD-012 assigns one pin map per platform, but a platform outlives a
+  single board revision. The Mk1A and Mk1B both use the RP2040 while differing in pin
+  assignment and in fitted hardware — the Mk1A has no AP2192 FLAG lines and takes an
+  added buzzer. Retargeting by editing pins in place silently breaks every other board
+  revision on that platform.
+- **Continuity thresholds:** Continuity is classified inside the HAL, which already
+  returns `good`/`open`/`shorted` rather than counts. Thresholds are therefore
+  per-wiring data and belong in the pin header. They are expressed in millivolts,
+  not raw ADC counts, so each platform HAL converts using its own ADC resolution
+  and reference — raw counts assume 12 bits and would be unreachable on the
+  >=10-bit minimum in PORTING.md.
+- **Prerequisite:** The default variant must reproduce the reference wiring exactly,
+  and CI must build every variant.
+
 ## Safety
 
 ### DD-013: Backup Apogee Timer
