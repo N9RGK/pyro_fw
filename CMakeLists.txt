@@ -92,7 +92,6 @@ add_custom_target(generate_version ALL
 
 add_executable(pyro_fw_c 
     src/main_hardware.c
-    src/hal_hardware.c
     src/flight_states.c
     src/pressure_processing.c
     src/ground_test.c
@@ -100,10 +99,6 @@ add_executable(pyro_fw_c
     src/config.c
     src/telemetry_formatter.c
     src/buzzer.c
-    src/pressure_sensor.c
-    src/pyro.c
-    src/ms5607_driver.c
-    src/bmp280_driver.c
     src/usb_descriptors.c
     src/net_glue.c
     src/http_server.c
@@ -148,6 +143,22 @@ add_executable(pyro_fw_c
     ${LWIP_DIR}/src/apps/mdns/mdns_out.c
     ${LWIP_DIR}/src/apps/mdns/mdns_domain.c
  )
+
+# Carrier board variant — each board has its own full HAL copy so bugs stay
+# isolated to one board and each is tested independently.
+set(PYRO_BOARD "mk1a" CACHE STRING "Carrier board: mk1a or mk1b")
+if(NOT (PYRO_BOARD STREQUAL "mk1a" OR PYRO_BOARD STREQUAL "mk1b"))
+    message(FATAL_ERROR "PYRO_BOARD must be 'mk1a' or 'mk1b' (got '${PYRO_BOARD}')")
+endif()
+target_sources(pyro_fw_c PRIVATE
+    src/board/${PYRO_BOARD}/hal_hardware.c
+    src/board/${PYRO_BOARD}/pyro.c
+    src/board/${PYRO_BOARD}/pressure_sensor.c
+    src/board/${PYRO_BOARD}/bmp280_driver.c
+    src/board/${PYRO_BOARD}/ms5607_driver.c
+)
+# Forked .c files live in src/board/<variant>/ but include the shared headers in src/.
+target_include_directories(pyro_fw_c PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
  target_link_libraries(pyro_fw_c
         pico_stdlib
