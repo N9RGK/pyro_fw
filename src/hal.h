@@ -48,6 +48,17 @@ void hal_pyro_update(uint32_t now_ms);
 bool hal_pyro_is_firing(void);
 bool hal_pyro_fault(uint8_t channel); /* FLAG pin: true = fault during fire */
 
+/* ── Ground-test jumper ───────────────────────────────────────────── */
+
+/* True while the ground-test jumper is fitted.
+ * Platforms with no jumper sense return false.
+ *
+ * The sense line is shunted to the buzzer output, so the reading is only
+ * meaningful while the buzzer is idle; the implementation drives the buzzer
+ * low and settles before sampling.  Undebounced — callers needing a stable
+ * answer sample twice (see jumper_test.c). */
+bool hal_jumper_installed(void);
+
 /* ── Buzzer ───────────────────────────────────────────────────────── */
 
 void hal_buzzer_init(void);

@@ -141,6 +141,11 @@ bool hal_pyro_fault(uint8_t channel) {
     return false;
 }
 
+/* No jumper hardware in simulation — never divert into ground test. */
+bool hal_jumper_installed(void) {
+    return false;
+}
+
 void hal_buzzer_init(void) {
     sim_buzzer_on = false;
 }

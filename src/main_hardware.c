@@ -13,6 +13,7 @@
 #include "flight_states.h"
 #include "device_status.h"
 #include "buzzer.h"
+#include "pyro_test.h"
 #include "tusb.h"
 
 /* Network diagnostic counters (defined in net_glue.c / http_server.c) */
@@ -54,6 +55,13 @@ static void update_status(flight_context_t *ctx, uint32_t now) {
 
 int main() {
     hal_platform_init();
+
+    /* A jumper fitted at power-up diverts to the hands-on pyro ground test.
+     * Checked before flight_init() so no flight logic or async task is
+     * running; pyro_ground_test() never returns.  Remove the jumper
+     * before flight — with it fitted the board will never arm. */
+    if (pyro_test_requested())
+        pyro_ground_test();
 
     flight_context_t ctx;
     flight_init(&ctx);

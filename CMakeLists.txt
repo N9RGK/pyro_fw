@@ -96,6 +96,7 @@ add_executable(pyro_fw_c
     src/flight_states.c
     src/pressure_processing.c
     src/ground_test.c
+    src/pyro_test.c
     src/config.c
     src/telemetry_formatter.c
     src/buzzer.c

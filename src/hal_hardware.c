@@ -35,6 +35,10 @@ void net_service(void);
 void http_server_init(void);
 
 #define BUZZER_PIN 18
+/* Ground-test jumper: a shunt links BUZZER_PIN to this pin, which is held
+ * high by an internal pull-up and reads low only while the shunt is fitted
+ * and the buzzer is idle.  See hal_jumper_installed(). */
+#define JUMPER_SENSE_PIN 19
 
 /* ── Hardware-internal pressure types ─────────────────────────────── */
 /* These are implementation details of the hardware HAL, not exposed
@@ -319,6 +323,29 @@ bool hal_pyro_is_firing(void) {
 }
 bool hal_pyro_fault(uint8_t channel) {
     return pyro_fault(channel);
+}
+
+/* ── Ground-test jumper ───────────────────────────────────────────── */
+
+bool hal_jumper_installed(void) {
+    static bool sense_inited = false;
+    if (!sense_inited) {
+        gpio_init(JUMPER_SENSE_PIN);
+        gpio_set_dir(JUMPER_SENSE_PIN, GPIO_IN);
+        gpio_pull_up(JUMPER_SENSE_PIN);
+        sense_inited = true;
+    }
+
+    /* The shunt links the buzzer pin to the sense pin, so the sense pin
+     * tracks the buzzer whenever it is driven high.  Force the buzzer low
+     * and let the pull-up settle before sampling, otherwise a tone would
+     * read as "jumper fitted". */
+    gpio_init(BUZZER_PIN);
+    gpio_set_dir(BUZZER_PIN, GPIO_OUT);
+    gpio_put(BUZZER_PIN, 0);
+    sleep_ms(1);
+
+    return !gpio_get(JUMPER_SENSE_PIN); /* active low */
 }
 
 /* ── Buzzer ───────────────────────────────────────────────────────── */

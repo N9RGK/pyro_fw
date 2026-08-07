@@ -135,6 +135,13 @@ bool hal_pyro_fault(uint8_t channel) {
     return mock_pyro.fault;
 }
 
+/* Mock jumper sense — tests drive this directly. Defaults to not fitted. */
+bool mock_jumper_installed = false;
+
+bool hal_jumper_installed(void) {
+    return mock_jumper_installed;
+}
+
 int mock_buzzer_tone_on_count = 0;
 int mock_buzzer_tone_off_count = 0;
 
